@@ -21,7 +21,6 @@ Group: Manjunadha Reddy Konda, Jacob Northcote, Kieran Lynch.
 | `db/schema.sql` | The Phase 2 DDL |
 | `db/setup_db.sh` | One-time database setup |
 | `tests/test_fabinsight.py` | 34 automated tests |
-| `docs/` | Report, user manual, screenshots |
 
 The raw ACIMS CSV files are not included. The data policy does not allow redistribution.
 
