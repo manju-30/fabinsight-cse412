@@ -5,9 +5,25 @@ care which model is behind it:
     complete(convo)          -> Reply(text, calls)
     add_results(convo, calls, results)
 """
+import time
 from dataclasses import dataclass, field
 from . import config
 from .tools import TOOL_SPECS, to_json
+
+
+def _with_retry(fn, tries=4):
+    """Free API tiers often answer 503 'high demand' for a few seconds. Wait and try again."""
+    delay = 2
+    for i in range(tries):
+        try:
+            return fn()
+        except Exception as e:
+            msg = str(e).lower()
+            transient = any(k in msg for k in ("503", "unavailable", "overloaded", "high demand", "502", "504", "529"))
+            if not transient or i == tries - 1:
+                raise
+            time.sleep(delay)
+            delay *= 2
 
 
 @dataclass
@@ -40,8 +56,8 @@ class ClaudeProvider:
         return msgs
 
     def complete(self, convo):
-        resp = self.client.messages.create(model=self.model, max_tokens=2048, system=self.system,
-                                           tools=self.tools, messages=convo)
+        resp = _with_retry(lambda: self.client.messages.create(
+            model=self.model, max_tokens=2048, system=self.system, tools=self.tools, messages=convo))
         convo.append({"role": "assistant", "content": resp.content})
         text = "".join(b.text for b in resp.content if b.type == "text")
         calls = [ToolCall(b.id, b.name, dict(b.input or {})) for b in resp.content if b.type == "tool_use"]
@@ -81,7 +97,8 @@ class GeminiProvider:
         return contents
 
     def complete(self, convo):
-        resp = self.client.models.generate_content(model=self.model, contents=convo, config=self.config)
+        resp = _with_retry(lambda: self.client.models.generate_content(
+            model=self.model, contents=convo, config=self.config))
         if not resp.candidates or not resp.candidates[0].content:
             return Reply("The model returned an empty response. Try rephrasing the question.", [])
         content = resp.candidates[0].content

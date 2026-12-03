@@ -98,6 +98,8 @@ def _friendly(e: Exception) -> str:
         return "The API key was rejected. Check the key in the sidebar."
     if "429" in low or "quota" in low or ("rate" in low and "limit" in low) or "resource_exhausted" in low:
         return "The model's rate limit or free quota was reached. Wait a minute and try again, or switch to Offline demo mode."
+    if "503" in low or "unavailable" in low or "overloaded" in low or "high demand" in low:
+        return "The model service is busy right now (the provider reported high demand). Wait a few seconds and ask again, try another model name, or switch to the offline demo planner."
     if "connect" in low or "timeout" in low or "network" in low:
         return "Could not reach the model API. Check your internet connection."
     if ("does not exist" in low or "not found" in low or "not_found" in low or "no longer available" in low or "404" in low) and "model" in low:
